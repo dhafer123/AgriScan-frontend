@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
-  final String name = "Utilisateur inconnu";
-  final String email = "exemple@email.com";
-  final String phone = "+216 00 000 000";
-  final String bio = "Bienvenue sur mon profil 🌿";
+  final String name = "Unknown User";
+  final String email = "user@example.com";
+  final String phone = "+1 (555) 123-4567";
+  final String bio = "Welcome to my profile 🌿";
 
   Future<void> _showEditDialog(BuildContext context) async {
     showDialog(
@@ -16,14 +16,14 @@ class ProfileScreen extends StatelessWidget {
             borderRadius: BorderRadius.circular(20),
           ),
           title: const Text(
-            "Modifier le profil",
+            "Edit Profile",
             style: TextStyle(
               color: Color(0xFF4C6444),
               fontWeight: FontWeight.bold,
             ),
           ),
           content: const Text(
-            "La modification du profil sera disponible dans une prochaine mise à jour.",
+            "Profile editing will be available in a future update.",
             style: TextStyle(fontSize: 16),
           ),
           actions: [
@@ -49,14 +49,14 @@ class ProfileScreen extends StatelessWidget {
             borderRadius: BorderRadius.circular(20),
           ),
           title: const Text(
-            "Changer le mot de passe",
+            "Change Password",
             style: TextStyle(
               color: Color(0xFF4C6444),
               fontWeight: FontWeight.bold,
             ),
           ),
           content: const Text(
-            "La fonctionnalité de changement de mot de passe sera activée prochainement.",
+            "The password change feature will be enabled soon.",
             style: TextStyle(fontSize: 16),
           ),
           actions: [
@@ -81,7 +81,7 @@ class ProfileScreen extends StatelessWidget {
       backgroundColor: const Color(0xFFF5F5F0),
       appBar: AppBar(
         title: const Text(
-          'Profil',
+          'Profile',
           style: TextStyle(
             fontWeight: FontWeight.w600,
             letterSpacing: 0.5,
@@ -169,7 +169,7 @@ class ProfileScreen extends StatelessWidget {
                   const SizedBox(height: 12),
                   _buildInfoCard(
                     icon: Icons.phone_outlined,
-                    title: "Téléphone",
+                    title: "Phone",
                     value: phone,
                   ),
                   
@@ -201,7 +201,7 @@ class ProfileScreen extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          "À propos",
+                          "About",
                           style: TextStyle(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
@@ -228,7 +228,7 @@ class ProfileScreen extends StatelessWidget {
                   _buildActionButton(
                     context: context,
                     icon: Icons.edit_outlined,
-                    label: "Modifier le profil",
+                    label: "Edit Profile",
                     onPressed: () => _showEditDialog(context),
                     isPrimary: true,
                   ),
@@ -238,7 +238,7 @@ class ProfileScreen extends StatelessWidget {
                   _buildActionButton(
                     context: context,
                     icon: Icons.lock_outline,
-                    label: "Modifier le mot de passe",
+                    label: "Change Password",
                     onPressed: () => _showPasswordDialog(context),
                     isPrimary: false,
                   ),
