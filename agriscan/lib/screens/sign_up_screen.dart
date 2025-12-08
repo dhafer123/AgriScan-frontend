@@ -1,6 +1,5 @@
+import 'package:agriscan/services/api.dart';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import '../providers/auth_provider.dart';
 import 'otp_verification_screen.dart';
 
 class SignUpScreen extends StatefulWidget {
@@ -18,6 +17,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final _formKey = GlobalKey<FormState>();
   bool _isObscure = true;
   bool _isConfirmObscure = true;
+  bool isLoading = false;
 
   // Color Palette
   static const Color lightBackground = Color(0xFFE5E0D8);
@@ -273,74 +273,85 @@ class _SignUpScreenState extends State<SignUpScreen> {
                       return null;
                     },
                   ),
-                  const SizedBox(height: 32),
-                  
+                  const SizedBox(height: 32),                 
                   // Sign Up Button
-                  Consumer<AuthProvider>(builder: (context, auth, _) {
-                    return ElevatedButton(
-                      onPressed: auth.isLoading
-                          ? null
-                          : () async {
-                              if (_formKey.currentState!.validate()) {
-                                final fullName = _nameController.text.trim();
-                                final email = _emailController.text.trim();
-                                final password = _passwordController.text;
-                                final confirm = _confirmPasswordController.text;
+ElevatedButton(
+  onPressed: isLoading
+      ? null
+      : () async {
+          if (_formKey.currentState!.validate()) {
+            final fullName = _nameController.text.trim();
+            final email = _emailController.text.trim();
+            final password = _passwordController.text;
 
-                                final success = await auth.signup(
-                                  fullName: fullName,
-                                  email: email,
-                                  password: password,
-                                  confirmPassword: confirm,
-                                );
+            setState(() {
+              isLoading = true;
+            });
 
-                                if (success) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(content: Text('OTP sent to your email')),
-                                  );
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) => OtpVerificationScreen(email: email),
-                                    ),
-                                  );
-                                } else {
-                                  final msg = auth.errorMessage ?? 'Signup failed';
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: Text(msg)),
-                                  );
-                                }
-                              }
-                            },
-                      style: ElevatedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 18),
-                        backgroundColor: sageGreen,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        elevation: 4,
-                        shadowColor: sageGreen.withOpacity(0.5),
-                      ),
-                      child: auth.isLoading
-                          ? const SizedBox(
-                              height: 20,
-                              width: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Text(
-                              'Sign Up',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: 0.5,
-                              ),
-                            ),
-                    );
-                  }),
+            try {
+              // Call your API directly
+              await Api.signup(fullName, email, password);
+
+              setState(() {
+                isLoading = false;
+              });
+
+              // Success message
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('OTP sent to your email')),
+              );
+
+              // Navigate to OTP screen
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => OtpVerificationScreen(email: email),
+                ),
+              );
+            } catch (e) {
+              setState(() {
+                isLoading = false;
+              });
+
+              // Show backend error message
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    e.toString().replaceAll("Exception: ", ""),
+                  ),
+                ),
+              );
+            }
+          }
+        },
+  style: ElevatedButton.styleFrom(
+    padding: const EdgeInsets.symmetric(vertical: 18),
+    backgroundColor: sageGreen,
+    foregroundColor: Colors.white,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12),
+    ),
+    elevation: 4,
+    shadowColor: sageGreen.withOpacity(0.5),
+  ),
+  child: isLoading
+      ? const SizedBox(
+          height: 20,
+          width: 20,
+          child: CircularProgressIndicator(
+            strokeWidth: 2,
+            color: Colors.white,
+          ),
+        )
+      : const Text(
+          'Sign Up',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 0.5,
+          ),
+        ),
+),
                   const SizedBox(height: 24),
                   
                   // Already have account

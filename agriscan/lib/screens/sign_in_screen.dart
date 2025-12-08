@@ -1,6 +1,5 @@
+import 'package:agriscan/services/api.dart';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import '../providers/auth_provider.dart';
 import 'sign_up_screen.dart';
 import 'home_screen.dart';
 
@@ -16,6 +15,8 @@ class _SignInScreenState extends State<SignInScreen> {
   final TextEditingController _passwordController = TextEditingController();
   final _formKey = GlobalKey<FormState>();
   bool _isObscure = true;
+  bool isLoading = false;
+
 
   // Color Palette
   static const Color lightBackground = Color(0xFFE5E0D8);
@@ -204,60 +205,78 @@ class _SignInScreenState extends State<SignInScreen> {
                   const SizedBox(height: 24),
 
                   // Sign In Button
-                  Consumer<AuthProvider>(builder: (context, auth, _) {
-                    return ElevatedButton(
-                      onPressed: auth.isLoading
-                          ? null
-                          : () async {
-                              if (_formKey.currentState!.validate()) {
-                                final success = await auth.login(
-                                  email: _emailController.text.trim(),
-                                  password: _passwordController.text,
-                                );
-                                if (success) {
-                                  Navigator.pushReplacement(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (context) => const HomeScreen(),
-                                    ),
-                                  );
-                                } else {
-                                  final snackMsg = auth.errorMessage ?? 'Login failed';
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: Text(snackMsg)),
-                                  );
-                                }
-                              }
-                            },
-                      style: ElevatedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(vertical: 18),
-                        backgroundColor: sageGreen,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        elevation: 4,
-                        shadowColor: sageGreen.withOpacity(0.5),
-                      ),
-                      child: auth.isLoading
-                          ? const SizedBox(
-                              height: 20,
-                              width: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Text(
-                              'Sign In',
-                              style: TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: 0.5,
-                              ),
-                            ),
-                    );
-                  }),
+   // Sign In Button (NO PROVIDER – uses Api directly)
+ElevatedButton(
+  onPressed: isLoading
+      ? null
+      : () async {
+          if (_formKey.currentState!.validate()) {
+            final email = _emailController.text.trim();
+            final password = _passwordController.text;
+
+            setState(() {
+              isLoading = true;
+            });
+
+            try {
+              // Call your API login
+              await Api.login(email, password);
+
+              setState(() {
+                isLoading = false;
+              });
+
+              // Success → go to home
+              Navigator.pushReplacement(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const HomeScreen(),
+                ),
+              );
+            } catch (e) {
+              setState(() {
+                isLoading = false;
+              });
+
+              // Show backend error
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    e.toString().replaceAll("Exception: ", ""),
+                  ),
+                ),
+              );
+            }
+          }
+        },
+  style: ElevatedButton.styleFrom(
+    padding: const EdgeInsets.symmetric(vertical: 18),
+    backgroundColor: sageGreen,
+    foregroundColor: Colors.white,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(12),
+    ),
+    elevation: 4,
+    shadowColor: sageGreen.withOpacity(0.5),
+  ),
+  child: isLoading
+      ? const SizedBox(
+          height: 20,
+          width: 20,
+          child: CircularProgressIndicator(
+            strokeWidth: 2,
+            color: Colors.white,
+          ),
+        )
+      : const Text(
+          'Sign In',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 0.5,
+          ),
+        ),
+),
                   const SizedBox(height: 24),
 
                   // Divider

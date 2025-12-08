@@ -1,272 +1,127 @@
 # Flutter Backend Integration Guide
 
-## API Endpoints
-
-### Base URL
-```
-http://127.0.0.1:8000/api
-```
-For production, replace with your actual server URL.
+**Simple Setup for Android Emulator Development**
 
 ---
 
-## Authentication Endpoints
+## Getting Started
 
-### 1. Signup (Step 1: Initiate Signup)
-**POST** `/auth/signup/`
-
-**Request Body:**
-```json
-{
-  "full_name": "John Doe",
-  "email": "user@example.com",
-  "password": "SecurePass123!",
-  "confirm_password": "SecurePass123!"
-}
+### Step 1: Run Your Backend
+```bash
+python manage.py runserver 0.0.0.0:8000
 ```
 
-**Response (200):**
-```json
-{
-  "message": "OTP sent to your email",
-  "email": "user@example.com"
-}
-```
+### Step 2: Important - Use Correct URL for Emulator
+The Android emulator accesses your host machine using `10.0.2.2` instead of `localhost`.
 
-**Error Responses:**
-- 400: Missing fields, passwords don't match, or email already exists
-- 500: Failed to send email
+So your API base URL should be: **`http://10.0.2.2:8000/api`**
 
 ---
 
-### 2. Verify OTP (Step 2: Complete Signup)
-**POST** `/auth/verify-otp/`
+## Add Dependencies
 
-**Request Body:**
-```json
-{
-  "email": "user@example.com",
-  "otp": "123456"
-}
-```
-
-**Response (200):**
-```json
-{
-  "message": "Account created successfully",
-  "access": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...",
-  "refresh": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9..."
-}
-```
-
-**Error Responses:**
-- 400: No OTP found or signup session expired
-- 401: OTP expired or invalid
-- 429: Too many attempts
-
----
-
-### 3. Resend OTP
-**POST** `/auth/resend-otp/`
-
-**Request Body:**
-```json
-{
-  "email": "user@example.com"
-}
-```
-
-**Response (200):**
-```json
-{
-  "message": "OTP resent to your email",
-  "email": "user@example.com"
-}
-```
-
----
-
-### 4. Login
-**POST** `/auth/login/`
-
-**Request Body:**
-```json
-{
-  "email": "user@example.com",
-  "password": "SecurePass123!"
-}
-```
-
-**Response (200):**
-```json
-{
-  "access": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9...",
-  "refresh": "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9..."
-}
-```
-
-**Error Responses:**
-- 400: Missing fields
-- 401: Invalid credentials
-- 403: Account not active
-
----
-
-## Flutter Implementation
-
-### 1. Add Dependencies
-
-Add to `pubspec.yaml`:
+In your Flutter project's `pubspec.yaml`:
 ```yaml
 dependencies:
-  flutter:
-    sdk: flutter
   http: ^1.1.0
-  flutter_secure_storage: ^9.0.0
-  provider: ^6.0.0
-  dio: ^5.3.0  # Alternative to http
+  shared_preferences: ^2.2.0
 ```
+
+Run: `flutter pub get`
 
 ---
 
-### 2. Create API Service
+## Simple API Service
 
-Create `lib/services/api_service.dart`:
+Create `lib/services/api.dart`:
 
 ```dart
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-class ApiService {
-  static const String baseUrl = 'http://127.0.0.1:8000/api';
-  final storage = const FlutterSecureStorage();
+class Api {
+  static const baseUrl = 'http://10.0.2.2:8000/api';
 
-  // Signup - Step 1
-  Future<Map<String, dynamic>> signup({
-    required String fullName,
-    required String email,
-    required String password,
-    required String confirmPassword,
-  }) async {
-    try {
-      final response = await http.post(
-        Uri.parse('$baseUrl/auth/signup/'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'full_name': fullName,
-          'email': email,
-          'password': password,
-          'confirm_password': confirmPassword,
-        }),
-      );
-
-      if (response.statusCode == 200) {
-        return jsonDecode(response.body);
-      } else {
-        final error = jsonDecode(response.body);
-        throw Exception(error['error'] ?? 'Signup failed');
-      }
-    } catch (e) {
-      throw Exception('Error: $e');
+  // Sign up (sends OTP to email)
+  static Future<Map> signup(String fullName, String email, String password) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/auth/signup/'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({
+        'full_name': fullName,
+        'email': email,
+        'password': password,
+        'confirm_password': password,
+      }),
+    );
+    if (response.statusCode == 200) {
+      return jsonDecode(response.body);
     }
+    throw Exception(jsonDecode(response.body)['error'] ?? 'Signup failed');
   }
 
-  // Verify OTP - Step 2
-  Future<Map<String, dynamic>> verifyOTP({
-    required String email,
-    required String otp,
-  }) async {
-    try {
-      final response = await http.post(
-        Uri.parse('$baseUrl/auth/verify-otp/'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'email': email,
-          'otp': otp,
-        }),
-      );
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        // Save tokens
-        await storage.write(key: 'access_token', value: data['access']);
-        await storage.write(key: 'refresh_token', value: data['refresh']);
-        return data;
-      } else {
-        final error = jsonDecode(response.body);
-        throw Exception(error['error'] ?? 'OTP verification failed');
-      }
-    } catch (e) {
-      throw Exception('Error: $e');
+  // Verify OTP (completes signup)
+  static Future<Map> verifyOtp(String email, String otp) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/auth/verify-otp/'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'email': email, 'otp': otp}),
+    );
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('token', data['access']);
+      return data;
     }
-  }
-
-  // Resend OTP
-  Future<Map<String, dynamic>> resendOTP(String email) async {
-    try {
-      final response = await http.post(
-        Uri.parse('$baseUrl/auth/resend-otp/'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'email': email}),
-      );
-
-      if (response.statusCode == 200) {
-        return jsonDecode(response.body);
-      } else {
-        final error = jsonDecode(response.body);
-        throw Exception(error['error'] ?? 'Failed to resend OTP');
-      }
-    } catch (e) {
-      throw Exception('Error: $e');
-    }
+    throw Exception(jsonDecode(response.body)['error'] ?? 'OTP verification failed');
   }
 
   // Login
-  Future<Map<String, dynamic>> login({
-    required String email,
-    required String password,
-  }) async {
-    try {
-      final response = await http.post(
-        Uri.parse('$baseUrl/auth/login/'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'email': email,
-          'password': password,
-        }),
-      );
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body);
-        // Save tokens
-        await storage.write(key: 'access_token', value: data['access']);
-        await storage.write(key: 'refresh_token', value: data['refresh']);
-        return data;
-      } else {
-        final error = jsonDecode(response.body);
-        throw Exception(error['error'] ?? 'Login failed');
-      }
-    } catch (e) {
-      throw Exception('Error: $e');
+  static Future<Map> login(String email, String password) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/auth/login/'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'email': email, 'password': password}),
+    );
+    if (response.statusCode == 200) {
+      final data = jsonDecode(response.body);
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('token', data['access']);
+      return data;
     }
+    throw Exception(jsonDecode(response.body)['error'] ?? 'Login failed');
   }
 
-  // Get stored access token
-  Future<String?> getAccessToken() async {
-    return await storage.read(key: 'access_token');
+  // Resend OTP
+  static Future<Map> resendOtp(String email) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/auth/resend-otp/'),
+      headers: {'Content-Type': 'application/json'},
+      body: jsonEncode({'email': email}),
+    );
+    if (response.statusCode == 200) {
+      return jsonDecode(response.body);
+    }
+    throw Exception(jsonDecode(response.body)['error'] ?? 'Resend failed');
+  }
+
+  // Get saved token
+  static Future<String?> getToken() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString('token');
   }
 
   // Logout
-  Future<void> logout() async {
-    await storage.delete(key: 'access_token');
-    await storage.delete(key: 'refresh_token');
+  static Future<void> logout() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('token');
   }
 
-  // Make authenticated requests
-  Future<http.Response> getWithAuth(String endpoint) async {
-    final token = await getAccessToken();
-    return await http.get(
+  // Make authenticated request
+  static Future<http.Response> getWithAuth(String endpoint) async {
+    final token = await getToken();
+    return http.get(
       Uri.parse('$baseUrl$endpoint'),
       headers: {
         'Authorization': 'Bearer $token',
@@ -274,261 +129,187 @@ class ApiService {
       },
     );
   }
-
-  Future<http.Response> postWithAuth(String endpoint, Map<String, dynamic> body) async {
-    final token = await getAccessToken();
-    return await http.post(
-      Uri.parse('$baseUrl$endpoint'),
-      headers: {
-        'Authorization': 'Bearer $token',
-        'Content-Type': 'application/json',
-      },
-      body: jsonEncode(body),
-    );
-  }
 }
 ```
 
 ---
 
-### 3. Create Auth Provider
+## API Endpoints Reference
 
-Create `lib/providers/auth_provider.dart`:
+---
 
-```dart
-import 'package:flutter/material.dart';
-import '../services/api_service.dart';
+### 1. Sign Up
+**POST** `/auth/signup/`
 
-class AuthProvider extends ChangeNotifier {
-  final ApiService apiService = ApiService();
-  
-  bool isLoading = false;
-  String? errorMessage;
-  bool isLoggedIn = false;
+Request:
+```json
+{
+  "full_name": "John Doe",
+  "email": "john@example.com",
+  "password": "password123",
+  "confirm_password": "password123"
+}
+```
 
-  // Signup
-  Future<bool> signup({
-    required String fullName,
-    required String email,
-    required String password,
-    required String confirmPassword,
-  }) async {
-    isLoading = true;
-    errorMessage = null;
-    notifyListeners();
-
-    try {
-      await apiService.signup(
-        fullName: fullName,
-        email: email,
-        password: password,
-        confirmPassword: confirmPassword,
-      );
-      isLoading = false;
-      notifyListeners();
-      return true;
-    } catch (e) {
-      errorMessage = e.toString();
-      isLoading = false;
-      notifyListeners();
-      return false;
-    }
-  }
-
-  // Verify OTP
-  Future<bool> verifyOTP({
-    required String email,
-    required String otp,
-  }) async {
-    isLoading = true;
-    errorMessage = null;
-    notifyListeners();
-
-    try {
-      await apiService.verifyOTP(email: email, otp: otp);
-      isLoggedIn = true;
-      isLoading = false;
-      notifyListeners();
-      return true;
-    } catch (e) {
-      errorMessage = e.toString();
-      isLoading = false;
-      notifyListeners();
-      return false;
-    }
-  }
-
-  // Resend OTP
-  Future<bool> resendOTP(String email) async {
-    isLoading = true;
-    errorMessage = null;
-    notifyListeners();
-
-    try {
-      await apiService.resendOTP(email);
-      isLoading = false;
-      notifyListeners();
-      return true;
-    } catch (e) {
-      errorMessage = e.toString();
-      isLoading = false;
-      notifyListeners();
-      return false;
-    }
-  }
-
-  // Login
-  Future<bool> login({
-    required String email,
-    required String password,
-  }) async {
-    isLoading = true;
-    errorMessage = null;
-    notifyListeners();
-
-    try {
-      await apiService.login(email: email, password: password);
-      isLoggedIn = true;
-      isLoading = false;
-      notifyListeners();
-      return true;
-    } catch (e) {
-      errorMessage = e.toString();
-      isLoading = false;
-      notifyListeners();
-      return false;
-    }
-  }
-
-  // Logout
-  Future<void> logout() async {
-    await apiService.logout();
-    isLoggedIn = false;
-    errorMessage = null;
-    notifyListeners();
-  }
+Response:
+```json
+{
+  "message": "OTP sent to your email",
+  "email": "john@example.com"
 }
 ```
 
 ---
 
-### 4. Example Signup Screen
+### 2. Verify OTP
+**POST** `/auth/verify-otp/`
+
+Request:
+```json
+{
+  "email": "john@example.com",
+  "otp": "123456"
+}
+```
+
+Response:
+```json
+{
+  "access": "eyJ0eXAi...",
+  "refresh": "eyJ0eXAi..."
+}
+```
+
+---
+
+### 3. Login
+**POST** `/auth/login/`
+
+Request:
+```json
+{
+  "email": "john@example.com",
+  "password": "password123"
+}
+```
+
+Response:
+```json
+{
+  "access": "eyJ0eXAi...",
+  "refresh": "eyJ0eXAi..."
+}
+```
+
+---
+
+### 4. Resend OTP
+**POST** `/auth/resend-otp/`
+
+Request:
+```json
+{
+  "email": "john@example.com"
+}
+```
+
+Response:
+```json
+{
+  "message": "OTP resent to your email"
+}
+```
+
+---
+
+## Example: Simple Login Screen
 
 ```dart
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import '../providers/auth_provider.dart';
+import 'services/api.dart';
 
-class SignupScreen extends StatefulWidget {
+class LoginScreen extends StatefulWidget {
   @override
-  _SignupScreenState createState() => _SignupScreenState();
+  _LoginScreenState createState() => _LoginScreenState();
 }
 
-class _SignupScreenState extends State<SignupScreen> {
-  final fullNameController = TextEditingController();
-  final emailController = TextEditingController();
-  final passwordController = TextEditingController();
-  final confirmPasswordController = TextEditingController();
+class _LoginScreenState extends State<LoginScreen> {
+  final emailCtrl = TextEditingController();
+  final passCtrl = TextEditingController();
+  bool isLoading = false;
+  String? error;
+
+  void login() async {
+    setState(() {
+      isLoading = true;
+      error = null;
+    });
+
+    try {
+      await Api.login(emailCtrl.text, passCtrl.text);
+      // Navigate to home page
+      Navigator.pushReplacementNamed(context, '/home');
+    } catch (e) {
+      setState(() => error = e.toString());
+    }
+
+    setState(() => isLoading = false);
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text('Sign Up')),
-      body: Consumer<AuthProvider>(
-        builder: (context, authProvider, _) {
-          return SingleChildScrollView(
-            padding: EdgeInsets.all(16),
-            child: Column(
-              children: [
-                TextField(
-                  controller: fullNameController,
-                  decoration: InputDecoration(labelText: 'Full Name'),
-                ),
-                SizedBox(height: 16),
-                TextField(
-                  controller: emailController,
-                  decoration: InputDecoration(labelText: 'Email'),
-                ),
-                SizedBox(height: 16),
-                TextField(
-                  controller: passwordController,
-                  decoration: InputDecoration(labelText: 'Password'),
-                  obscureText: true,
-                ),
-                SizedBox(height: 16),
-                TextField(
-                  controller: confirmPasswordController,
-                  decoration: InputDecoration(labelText: 'Confirm Password'),
-                  obscureText: true,
-                ),
-                SizedBox(height: 24),
-                if (authProvider.errorMessage != null)
-                  Padding(
-                    padding: EdgeInsets.only(bottom: 16),
-                    child: Text(
-                      authProvider.errorMessage!,
-                      style: TextStyle(color: Colors.red),
-                    ),
-                  ),
-                ElevatedButton(
-                  onPressed: authProvider.isLoading
-                      ? null
-                      : () async {
-                          final success = await authProvider.signup(
-                            fullName: fullNameController.text,
-                            email: emailController.text,
-                            password: passwordController.text,
-                            confirmPassword: confirmPasswordController.text,
-                          );
-                          if (success) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('OTP sent to your email')),
-                            );
-                            // Navigate to OTP verification screen
-                          }
-                        },
-                  child: authProvider.isLoading
-                      ? CircularProgressIndicator()
-                      : Text('Sign Up'),
-                ),
-              ],
+      appBar: AppBar(title: Text('Login')),
+      body: Padding(
+        padding: EdgeInsets.all(16),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            TextField(
+              controller: emailCtrl,
+              decoration: InputDecoration(hintText: 'Email'),
             ),
-          );
-        },
+            SizedBox(height: 10),
+            TextField(
+              controller: passCtrl,
+              obscureText: true,
+              decoration: InputDecoration(hintText: 'Password'),
+            ),
+            SizedBox(height: 20),
+            if (error != null)
+              Text(error!, style: TextStyle(color: Colors.red)),
+            SizedBox(height: 10),
+            ElevatedButton(
+              onPressed: isLoading ? null : login,
+              child: isLoading
+                  ? CircularProgressIndicator()
+                  : Text('Login'),
+            ),
+          ],
+        ),
       ),
     );
-  }
-
-  @override
-  void dispose() {
-    fullNameController.dispose();
-    emailController.dispose();
-    passwordController.dispose();
-    confirmPasswordController.dispose();
-    super.dispose();
   }
 }
 ```
 
 ---
 
-## Important Notes
+## Troubleshooting
 
-1. **Change Base URL**: Update the `baseUrl` in `ApiService` when deploying
-2. **Secure Token Storage**: Tokens are stored securely using `flutter_secure_storage`
-3. **Error Handling**: Implement proper error handling for network issues
-4. **Token Refresh**: Implement token refresh logic for expired access tokens
-5. **CORS**: Backend is configured to accept requests (update ALLOWED_HOSTS for production)
+**Can't reach backend from emulator?**
+- Make sure backend is running: `python manage.py runserver 0.0.0.0:8000`
+- Use `http://10.0.2.2:8000/api` (not localhost or 127.0.0.1)
+- Check Windows firewall isn't blocking port 8000
 
----
+**Getting "Connection refused"?**
+- Verify backend is actually running
+- Check your backend IP isn't restricted to localhost
 
-## Running the Backend
+**OTP not arriving?**
+- Check your email settings in `backend/settings.py`
+- OTP defaults sent via console (check terminal output)
 
-```bash
-cd c:\Users\dhafe\Desktop\backend
-python manage.py runserver
-```
-
-Backend will be available at: `http://127.0.0.1:8000`
-
-Swagger documentation: `http://127.0.0.1:8000/swagger/`
+**Token issues?**
+- Tokens automatically expire - users need to login again
+- Token is saved to `shared_preferences` after login
