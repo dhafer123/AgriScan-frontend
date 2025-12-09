@@ -91,4 +91,23 @@ class Api {
       },
     );
   }
+  static Future<Map<String, dynamic>> getCurrentUser() async {
+  final token = await getToken();
+  if (token == null) throw Exception("Not authenticated");
+
+  final response = await http.get(
+    Uri.parse('$baseUrl/auth/me/'),
+    headers: {
+      "Authorization": "Bearer $token",
+      "Content-Type": "application/json",
+    },
+  );
+
+  if (response.statusCode == 200) {
+    return jsonDecode(response.body);
+  } else {
+    throw Exception(jsonDecode(response.body)["detail"] ?? "Failed to load user");
+  }
+}
+
 }

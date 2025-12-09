@@ -1,8 +1,46 @@
 import 'package:flutter/material.dart';
+import '../services/api.dart';
 import 'profile_screen.dart';
 import 'settings_screen.dart';
-class HomeScreen extends StatelessWidget {
+
+class HomeScreen extends StatefulWidget {
   const HomeScreen({Key? key}) : super(key: key);
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  String? fullName;
+  bool isLoading = true;
+
+  // Color Palette
+  static const Color lightBackground = Color(0xFFE5E0D8);
+  static const Color sageGreen = Color(0xFFACB087);
+  static const Color darkGreen = Color(0xFF4C6444);
+  static const Color accentBrown = Color(0xFF95714F);
+  static const Color fieldBackground = Color(0xFFEADED0);
+
+  @override
+  void initState() {
+    super.initState();
+    loadUser();
+  }
+
+  Future<void> loadUser() async {
+    try {
+      final user = await Api.getCurrentUser();   
+      setState(() {
+        fullName = user["full_name"] ?? "User";
+        isLoading = false;
+      });
+    } catch (e) {
+      setState(() {
+        fullName = "User";
+        isLoading = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -13,8 +51,8 @@ class HomeScreen extends StatelessWidget {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              const Color(0xFF2D5F3F),
-              const Color(0xFF6B9C7D).withOpacity(0.3),
+              darkGreen,
+              sageGreen.withOpacity(0.4),
             ],
           ),
         ),
@@ -27,9 +65,11 @@ class HomeScreen extends StatelessWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'Hello, John Doe',
-                      style: TextStyle(
+                    Text(
+                      isLoading
+                          ? "Loading..."
+                          : "Hello, $fullName",
+                      style: const TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w600,
                         color: Colors.white,
@@ -71,13 +111,13 @@ class HomeScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              
+
               Expanded(
                 child: Container(
                   padding: const EdgeInsets.all(20.0),
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFF5F5F5),
-                    borderRadius: BorderRadius.only(
+                  decoration: BoxDecoration(
+                    color: lightBackground,
+                    borderRadius: const BorderRadius.only(
                       topLeft: Radius.circular(32),
                       topRight: Radius.circular(32),
                     ),
@@ -95,8 +135,8 @@ class HomeScreen extends StatelessWidget {
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
                               colors: [
-                                const Color(0xFF4A7C59),
-                                const Color(0xFF6B9C7D),
+                                darkGreen,
+                                sageGreen,
                               ],
                             ),
                             borderRadius: BorderRadius.circular(24),
@@ -157,25 +197,25 @@ class HomeScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 24),
-                        
+
                         // Quick Actions
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text(
+                            Text(
                               'Quick Actions',
                               style: TextStyle(
                                 fontSize: 20,
                                 fontWeight: FontWeight.bold,
-                                color: Color(0xFF2D5F3F),
+                                color: darkGreen,
                               ),
                             ),
                             TextButton(
                               onPressed: () {},
-                              child: const Text(
+                              child: Text(
                                 'See All',
                                 style: TextStyle(
-                                  color: Color(0xFF2D5F3F),
+                                  color: sageGreen,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -189,7 +229,7 @@ class HomeScreen extends StatelessWidget {
                               child: _buildQuickActionCard(
                                 'Scan Plant',
                                 Icons.eco,
-                                const Color(0xFF4A7C59),
+                                darkGreen,
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -197,35 +237,35 @@ class HomeScreen extends StatelessWidget {
                               child: _buildQuickActionCard(
                                 'My Plants',
                                 Icons.menu_book,
-                                const Color(0xFF9B7E6B),
+                                accentBrown,
                               ),
                             ),
                             const SizedBox(width: 12),
                             Expanded(
                               child: _buildQuickActionCard(
                                 'Profile',
-                                Icons.eco,
-                                const Color(0xFF9B7E6B),
+                                Icons.person,
+                                sageGreen,
                               ),
                             ),
                           ],
                         ),
                         const SizedBox(height: 24),
-                        
+
                         // Daily Tips
-                        const Text(
+                        Text(
                           'Daily Tips',
                           style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
-                            color: Color(0xFF2D5F3F),
+                            color: darkGreen,
                           ),
                         ),
                         const SizedBox(height: 16),
                         Container(
                           padding: const EdgeInsets.all(20),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: fieldBackground,
                             borderRadius: BorderRadius.circular(20),
                             boxShadow: [
                               BoxShadow(
@@ -240,22 +280,22 @@ class HomeScreen extends StatelessWidget {
                               Container(
                                 padding: const EdgeInsets.all(16),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFE8F5E9),
+                                  color: sageGreen.withOpacity(0.3),
                                   borderRadius: BorderRadius.circular(16),
                                 ),
-                                child: const Icon(
+                                child: Icon(
                                   Icons.lightbulb_outline,
-                                  color: Color(0xFF4A7C59),
+                                  color: darkGreen,
                                   size: 32,
                                 ),
                               ),
                               const SizedBox(width: 16),
-                              const Expanded(
+                              Expanded(
                                 child: Text(
-                                  'Water estimate your in your aed for hold ya time?',
+                                  'Water your plants in the morning for best absorption!',
                                   style: TextStyle(
                                     fontSize: 14,
-                                    color: Color(0xFF666666),
+                                    color: darkGreen.withOpacity(0.8),
                                   ),
                                 ),
                               ),
@@ -263,7 +303,7 @@ class HomeScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 24),
-                        
+
                         // Scan Plant Button
                         SizedBox(
                           width: double.infinity,
@@ -281,7 +321,7 @@ class HomeScreen extends StatelessWidget {
                               ),
                             ),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF2D5F3F),
+                              backgroundColor: darkGreen,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(16),
                               ),
