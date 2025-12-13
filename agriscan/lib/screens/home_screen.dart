@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/api.dart';
 import 'profile_screen.dart';
 import 'settings_screen.dart';
+import 'disease_scan_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({Key? key}) : super(key: key);
@@ -226,10 +227,20 @@ class _HomeScreenState extends State<HomeScreen> {
                         Row(
                           children: [
                             Expanded(
-                              child: _buildQuickActionCard(
-                                'Scan Plant',
-                                Icons.eco,
-                                darkGreen,
+                              child: GestureDetector(
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => const DiseaseScanScreen(),
+                                    ),
+                                  );
+                                },
+                                child: _buildQuickActionCard(
+                                  'Scan Plant',
+                                  Icons.eco,
+                                  darkGreen,
+                                ),
                               ),
                             ),
                             const SizedBox(width: 12),
@@ -309,7 +320,14 @@ class _HomeScreenState extends State<HomeScreen> {
                           width: double.infinity,
                           height: 56,
                           child: ElevatedButton.icon(
-                            onPressed: () {},
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => const DiseaseScanScreen(),
+                                ),
+                              );
+                            },
                             icon: const Icon(Icons.camera_alt,
                                 color: Colors.white),
                             label: const Text(
